@@ -52,6 +52,8 @@ After you approve, `/self-improve:execute-reviewed` applies the item, keeps a ba
 /plugin install self-improve@lucas-tools
 ```
 
+Skills only (any agent): `npx skills add lucas-saldanha-werneck/self-improve`
+
 Needs `python3` (3.9 or newer, standard library only) on your PATH.
 
 ## Use
