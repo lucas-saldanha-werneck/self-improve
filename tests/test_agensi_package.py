@@ -112,7 +112,7 @@ def test_out_stays_in_cwd(tmp_path):
     r = run(tmp_path, "--out", os.path.join("..", "escape.md"), cwd=work)
     assert r.returncode != 0 and not (tmp_path / "escape.md").exists()
     r = run(tmp_path, "--out", "report.md", cwd=work)
-    assert r.returncode == 0 and (work / "report.md").read_text(encoding="utf-8") == r.stdout.decode("utf-8")
+    assert r.returncode == 0 and (work / "report.md").read_text(encoding="utf-8") == r.stdout.decode("utf-8").replace("\r\n", "\n")
 
 
 def test_redaction():

@@ -24,7 +24,8 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         info = zipfile.ZipInfo(rel.replace(os.sep, "/"), date_time=(2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = 0o644 << 16
-        z.writestr(info, open(os.path.join(src, rel), "rb").read())
+        # LF line endings whatever the checkout did (Windows git may hand us CRLF)
+        z.writestr(info, open(os.path.join(src, rel), "rb").read().replace(b"\r\n", b"\n"))
 size = os.path.getsize(out)
 if size > 50 * 1024 * 1024:
     sys.exit(f"{out} is {size} bytes, over the 50 MB limit")
