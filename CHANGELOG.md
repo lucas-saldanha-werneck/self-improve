@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.5.0 (2026-12-06)
+
+Shorter skills, same behaviour. SKILL.md characters: improve-system 15,734 to 12,517, human-review 8,644 to 6,289, execute-reviewed 7,189 to 5,666. The sections that repeated the steps (Purpose, the short Instructions list, Prerequisites, Limitations, Troubleshooting, Examples, the script table) were merged or removed. Step numbers, gates and exit codes are unchanged. No script changes.
+
 ## 0.4.8 (2026-11-14)
 
 - human-review and execute-reviewed: as a last step, sessions opened by `launch_command` in tmux close themselves with `claude-close-self` (skipped when the command is missing, outside tmux, or a question is still open).
