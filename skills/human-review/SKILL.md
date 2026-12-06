@@ -2,7 +2,7 @@
 name: human-review
 description: Use when the user says "/human-review", "human review", "review the improve-system items", "what is waiting for me to decide?", "I want to approve the review items", or when the session opens with "/self-improve:human-review answer" (opened by the end of an improve-system run). Shows each SIGN-OFF and CONTEXT item as buttons (AskUserQuestion) and records the choices in the review-*.md / needs-context-*.md files. It does NOT apply anything; at the end it hands the approved items to execute-reviewed.
 argument-hint: "[answer|open]"
-version: "0.4.8"
+version: "0.5.0"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [review, decisions, self-improve]
@@ -10,28 +10,9 @@ metadata:
 
 # human-review: decide the improve-system items with buttons
 
-## Purpose
+Turn each SIGN-OFF (`review-*.md`) and CONTEXT (`needs-context-*.md`) item of improve-system into a card with buttons and **only record the decision** (the user may be on a phone). At the end, if something was approved, hand over to `execute-reviewed` (applying runs as its own step so a dropped session cannot leave the guard lock stuck or apply twice).
 
-Turn each SIGN-OFF and CONTEXT item of improve-system into a card with buttons and record the decision, so the user can decide from a phone without opening files.
-
-`improve-system` puts what needs the user in `review-*.md` (SIGN-OFF) and `needs-context-*.md` (CONTEXT). The
-user may be on a phone and not want to open files. This skill turns each item into a card with buttons and
-**only records the decision**. At the end, if something was approved, it hands over to `execute-reviewed`.
-
-Why separate: a session driven from a phone can drop. Applying skill/config changes in the middle of it could
-leave the guard lock stuck or apply something twice. A decision recorded on the click is never lost; applying
-runs as its own step.
-
-Script: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/human-review/scripts/human_review.py"` (written `HR` below): `items`, `mark`, `launch`.
-
-## Instructions
-
-1. `HR items` lists what is waiting (SIGN-OFF and CONTEXT).
-2. Show each item as a short card with buttons (`AskUserQuestion`, up to 4 per call).
-3. Record each choice with `HR mark`; apply nothing.
-4. If something was approved, hand over to `execute-reviewed` with `HR launch`.
-
-The sections below give the modes and the card rules.
+Script: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/human-review/scripts/human_review.py"` (written `HR` below): `items`, `mark`, `launch` (`launch --exec` opens the apply session; `--dry-run`).
 
 ## Modes
 
@@ -64,8 +45,6 @@ The sections below give the modes and the card rules.
 
 ## How to write the card (plain, short)
 
-The user reads it on a small screen, maybe tired. The card explains the decision; it does not show the raw change.
-
 - **At most 3 short sentences, about 45 words.** One idea per sentence. Simple words, active voice.
 - **Sentence 1 = what changes for the user, in practice.** "New rule: …", "Fix a number in …", "Delete …". Never start with a file name or with "replace «…»".
 - **Sentence 2 = why**, with the fact behind the proposal (the user's correction, the wrong number, the date).
@@ -73,43 +52,10 @@ The user reads it on a small screen, maybe tired. The card explains the decision
 - An unavoidable technical term → explain it right after in 3-5 words.
 - The exact text goes in the Apply `preview`; the `question` never depends on it to make sense.
 
-Example:
-
-- Bad: "CLAUDE.md: replace «- Before you ask me …» with «(same line) + - Session cleanup: archive, rename … mcp__…»"
-  Good: "New rule: when an app session needs to be archived or renamed, I do it myself instead of asking you. You corrected me on this twice last week."
+Good: "New rule: when an app session needs to be archived or renamed, I do it myself instead of asking you. You corrected me on this twice last week." (not "CLAUDE.md: replace «…» with «…»").
 
 ## Notes
 
-- `launch_command` is any program that opens a Claude Code session; `{name}` and `{prompt}` in it are replaced (example in the README). It should open the session without stealing focus.
-- `launch` does not open a second `REVIEW …` (or `EXEC …`) session if `claude agents --json` lists one already.
+- `launch_command` is any program that opens a Claude Code session; `{name}` and `{prompt}` in it are replaced (example in the README). `launch` does not open a second `REVIEW …` (or `EXEC …`) session if `claude agents --json` lists one already.
 - CONTEXT answers don't become changes here nor in execute-reviewed: the next improve-system run picks the bucket.
-
-## Available Scripts
-
-| Script | Purpose | Arguments |
-|---|---|---|
-| `human_review.py items` | List the pending SIGN-OFF and CONTEXT items | none |
-| `human_review.py mark` | Record the user's decision for one item | `--file`, `--ref`, `--choice`, `--note`, `--answer` |
-| `human_review.py launch` | Open the review session (or, with `--exec`, the apply session) through `launch_command` | `--exec`, `--dry-run` |
-
-## Prerequisites
-
-- python3 3.9+ (standard library only) and the self-improve plugin enabled.
-- Review files written by an improve-system run. Opening a separate session needs the `launch_command` option.
-
-## Limitations
-
-- It only records decisions; it applies nothing. Approved items go to execute-reviewed.
-- An unchecked item means not decided yet, not rejected; it returns in the next review.
-- The session that runs improve-system cannot mark items; only the user decides them.
-
-## Troubleshooting
-
 - A line with an id but an unreadable checkbox becomes pending and shows in `review-warnings.json`: tell the user.
-- A REVIEW session is already listed by claude agents: launch does not open a second one.
-
-## Examples
-
-- The user types `/human-review` (or "what is waiting for me to decide?"): each waiting item appears as a card with Apply, Reject or Later; choices are written to the review files.
-- The session opens by itself with `/self-improve:human-review answer` after an improve-system run: the same flow, in that session.
-- Nothing is waiting: Claude says "nothing waiting for you" and stops.
