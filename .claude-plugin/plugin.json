@@ -1,6 +1,6 @@
 {
   "name": "self-improve",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Finds where you corrected Claude more than once and proposes the fix for your OK.",
   "author": {
     "name": "Lucas Saldanha Werneck",

@@ -50,7 +50,7 @@ PreToolUse hook (`scripts/guard.py`) enforces this while a run is active, **in e
    - Friction: a skill with many Esc/rejections/errors/corrections → read the skill and find the cause.
    - Repeated task (same multi-step work in 2+ sessions) → candidate new skill (SIGN-OFF).
    - `context-loss` (info lost after a compaction or /clear) counts with **1 hit**. Look at what the summary missed → SIGN-OFF with a `patch` to the compaction instructions in the global CLAUDE.md (or whatever produces the summary).
-   - Bloat: skill unused for 30 days, huge skill, duplicated rule, old backup.
+   - Bloat: skill unused for 30 days, huge skill (over ~5,000 characters: always SIGN-OFF, method in `references/skill-diet.md`), duplicated rule, old backup.
    - New sources in `changes.md` (raw folder, if configured) with no trace in the wiki → gap.
    - Out: anything in `previously-rejected.md` without new evidence.
 6. **For each item, open the target and read it.** Does the rule already exist? If it exists and the user still had to repeat it → prose was not enough: propose a hook or a stronger rule. Target is a plugin skill or a linked (imported) skill → override in an own skill or a hook (an update wipes the edit).
