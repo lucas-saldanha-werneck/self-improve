@@ -2,7 +2,7 @@
 name: human-review
 description: Use when the user says "/human-review", "human review", "review the improve-system items", "what is waiting for me to decide?", "I want to approve the review items", or when the session opens with "/self-improve:human-review answer" (opened by the end of an improve-system run). Shows each SIGN-OFF and CONTEXT item as buttons (AskUserQuestion) and records the choices in the review-*.md / needs-context-*.md files. It does NOT apply anything; at the end it hands the approved items to execute-reviewed.
 argument-hint: "[answer|open]"
-version: "0.5.0"
+version: "0.5.1"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [review, decisions, self-improve]

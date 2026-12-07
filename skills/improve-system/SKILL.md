@@ -1,7 +1,7 @@
 ---
 name: improve-system
 description: 'Use when the user says "/improve-system", "improve system", "improve the system", "self improve", "where did I correct you?", "what did I repeat?", "apply what I marked", "lint the wiki", or asks to turn repeated corrections, repeated tasks, skill friction, wiki contradictions, broken links, stale pages or bloat into a change to a skill, CLAUDE.md, memory, hook or wiki. In one run: applies what the user approved in the previous review, reads what changed since the last run, and sorts each improvement into AUTO / SIGN-OFF / CONTEXT.'
-version: "0.5.0"
+version: "0.5.1"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [self-improve, review, memory]
@@ -50,7 +50,7 @@ PreToolUse hook (`scripts/guard.py`) enforces this while a run is active, **in e
    - Friction: a skill with many Esc/rejections/errors/corrections → read the skill and find the cause.
    - Repeated task (same multi-step work in 2+ sessions) → candidate new skill (SIGN-OFF).
    - `context-loss` (info lost after a compaction or /clear) counts with **1 hit**. Look at what the summary missed → SIGN-OFF with a `patch` to the compaction instructions in the global CLAUDE.md (or whatever produces the summary).
-   - Bloat: skill unused for 30 days, huge skill, duplicated rule, old backup.
+   - Bloat: skill unused for 30 days, huge skill (over ~5,000 characters: always SIGN-OFF, method in `references/skill-diet.md`), duplicated rule, old backup.
    - New sources in `changes.md` (raw folder, if configured) with no trace in the wiki → gap.
    - Out: anything in `previously-rejected.md` without new evidence.
 6. **For each item, open the target and read it.** Does the rule already exist? If it exists and the user still had to repeat it → prose was not enough: propose a hook or a stronger rule. Target is a plugin skill or a linked (imported) skill → override in an own skill or a hook (an update wipes the edit).

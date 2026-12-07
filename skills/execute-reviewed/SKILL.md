@@ -1,7 +1,7 @@
 ---
 name: execute-reviewed
 description: Use when the user says "/execute-reviewed", "execute reviewed", "apply what I approved", "apply the approved review items", or when the session opens by itself with "/self-improve:execute-reviewed" (started by human-review right after the user's answers). Applies the SIGN-OFF items the user approved in human-review (review-*.md with [x]), with backup, check and change log, in an --apply-only run of improve-system. Decides nothing and asks nothing.
-version: "0.5.0"
+version: "0.5.1"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [review, apply, self-improve]
