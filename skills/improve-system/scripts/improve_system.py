@@ -1584,6 +1584,8 @@ def launch_review():
         return
     args = [sys.executable, HUMAN_REVIEW, "launch"] + (["--dry-run"] if os.environ.get("HUMAN_REVIEW_DRY_RUN") else [])
     try:
+        # a person answers in that session: it must not inherit the mark of a scheduled run
+        os.environ.pop("SELF_IMPROVE_UNATTENDED", None)
         r = subprocess.run(args, capture_output=True, text=True, timeout=150)
         out = (r.stdout + r.stderr).strip() or "no output"
         # FAILED in capitals: the SKILL.md tells Claude to notify when it sees this

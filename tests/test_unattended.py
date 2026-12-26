@@ -2,6 +2,7 @@
 import json
 
 from conftest import IS, last_run_dir, py_command, run
+from test_apply_only import normal_run
 from test_guard import hook
 
 
@@ -91,3 +92,12 @@ def test_log_remote(env):
     assert "[on web1] cut 5 groups" in run(env, *args, "--remote", "web1").stdout
     run(env, "render", rid)
     run(env, "finish", rid, "--no-review")
+
+
+def test_review_session_does_not_inherit_the_mark(env):
+    out, hr = env["tmp"] / "mark.txt", env["tmp"] / "hr.py"
+    hr.write_text(f"import os\nopen({str(out)!r}, 'w').write(os.getenv('SELF_IMPROVE_UNATTENDED', 'none'))\n",
+                  encoding="utf-8")
+    env["env"].update(HUMAN_REVIEW_SCRIPT=str(hr), SELF_IMPROVE_UNATTENDED="1")
+    run(env, "finish", normal_run(env))
+    assert out.read_text(encoding="utf-8") == "none"
