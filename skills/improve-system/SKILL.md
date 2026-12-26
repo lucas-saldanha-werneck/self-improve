@@ -1,7 +1,7 @@
 ---
 name: improve-system
 description: 'Use when the user says "/improve-system", "improve system", "improve the system", "self improve", "where did I correct you?", "what did I repeat?", "apply what I marked", "lint the wiki", or asks to turn repeated corrections, repeated tasks, skill friction, wiki contradictions, broken links, stale pages or bloat into a change to a skill, CLAUDE.md, memory, hook or wiki. In one run: applies what the user approved in the previous review, reads what changed since the last run, and sorts each improvement into AUTO / SIGN-OFF / CONTEXT.'
-version: "0.5.1"
+version: "0.6.0"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [self-improve, review, memory]
@@ -9,7 +9,7 @@ metadata:
 
 # improve-system
 
-Script: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/improve-system/scripts/improve_system.py"` (written `IS` below): `status`, `start`, `render`, `backup`, `intent`, `apply-patch`, `log`, `finish`, `abort`, `wait-lock`, `notify`. `IS status` prints where the state and the review files live (default `~/.claude/self-improve/` and `~/.claude/self-improve/reviews/`: `review-YYYY-MM-DD.md`, `needs-context-YYYY-MM-DD.md`, `change-log.md`).
+Script: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/improve-system/scripts/improve_system.py"` (written `IS` below): `status`, `start`, `render`, `backup`, `intent`, `apply-patch`, `log`, `finish`, `abort`, `settle`, `wait-lock`, `notify`. `IS status` prints where the state and the review files live (default `~/.claude/self-improve/` and `~/.claude/self-improve/reviews/`: `review-YYYY-MM-DD.md`, `needs-context-YYYY-MM-DD.md`, `change-log.md`).
 
 A correction the user has to make twice is a defect of the setup. Find those defects (sessions, skills, config, optional wiki) and sort each fix by risk.
 
@@ -68,7 +68,7 @@ PreToolUse hook (`scripts/guard.py`) enforces this while a run is active, **in e
    `render` refuses: AUTO outside the kinds/places in `references/buckets.md`, any skill/config target (including `extra_targets`) in an AUTO item, any change inside the raw folder, more than `max_signoff` (default 10) new SIGN-OFF items (sort and cut), and a second render after AUTO items were applied. If it refuses, change the bucket, never the kind just to get through. It assigns ids (A01, S01, C01), writes the review files and releases the AUTO targets in the guard. Run it **once**, before applying.
 8. **Apply the AUTO items.** `IS backup <run_id> <file>` → edit → check → `IS log <run_id> --id A0N --target ... --summary ...`. Every wiki change also gets a line in the wiki's `log.md` (`## [YYYY-MM-DD] lint: …`) and its INDEX line when the wiki has those files. Check: JSON → `python3 -m json.tool`; SKILL.md → frontmatter with `name`/`description`; hook → run it with sample input; link → the target file exists.
    `log` only accepts: AUTO from this run, or an item with `[x]` in `approved.json`; and only a file that is a target of the item (or the wiki INDEX/log). It records the canonical id `run/id` and the file hash.
-9. **Close.** `IS finish <run_id>` (needs `render` first, even with an empty plan). It refuses to close if an AUTO or approved item has no `log` (use `--allow-missing --note "why"` only if the user says so): the unapplied `[x]` **stays valid**, its review stays open and the next run tries again. What was applied or rejected never comes back. `finish` releases the guard lock and, if something waits for the user, launches the review session when the option `launch_command` is set (otherwise it prints how to open it) and prints a `review: …` line. In a manual test use `--no-review`.
+9. **Close.** `IS finish <run_id>` (needs `render` first, even with an empty plan). It refuses to close if an AUTO or approved item has no `log` (use `--allow-missing --note "why"` only if the user says so): the unapplied `[x]` **stays valid**, its review stays open and the next run tries again. What was applied or rejected never comes back. File on another machine: check it there, then `log … --remote <host>`; only partly done = no `log`, the `[x]` comes back. **Scheduled run** (`SELF_IMPROVE_UNATTENDED=1`): never end with a question; run `finish`, which closes without `--allow-missing`, and say what was left. `finish` releases the guard lock and, if something waits for the user, launches the review session when the option `launch_command` is set (otherwise it prints how to open it) and prints a `review: …` line. In a manual test use `--no-review`.
 10. **Notify.** If the `finish` output has `review: FAILED`, run `IS notify "improve-system: the review session did not open. Run /self-improve:human-review"`. `notify` does nothing when `notify_command` is not configured. If a `PushNotification` tool is available, you may use it as well.
 
 ## Chat output

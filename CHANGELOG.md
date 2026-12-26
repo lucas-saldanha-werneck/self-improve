@@ -2,6 +2,14 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.6.0 (2026-12-26)
+
+Scheduled runs no longer leave the lock behind.
+
+- `SELF_IMPROVE_UNATTENDED=1` marks a run that nobody watches. Its `finish` closes even when an approved item has no log line; the `[x]` stays valid for the next run.
+- New `settle` command for the scheduler: after Claude exits, it closes (or aborts) an unattended run that still holds the lock and sends one notice. Runs opened by a person are never touched, and the guard treats `settle` from Claude like `abort`.
+- `log --remote HOST` records an applied change whose file is on another machine.
+
 ## 0.5.1 (2026-12-06)
 
 improve-system: the bloat check now points to a new `references/skill-diet.md` (method to slim a SKILL.md over ~5,000 characters; always a SIGN-OFF item). SKILL.md grows by about 100 characters.

@@ -902,7 +902,9 @@ def write_lock(run_id, rd):
     fd = os.open(LOCK, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"run_id": run_id, "run_dir": rd, "session_id": sess, "owner_pid": owner,
-                   "started_epoch": time.time()}, f)
+                   "started_epoch": time.time(),
+                   # a scheduled run: nobody can answer a question, so `finish` never waits and `settle` may close it
+                   "unattended": os.environ.get("SELF_IMPROVE_UNATTENDED") == "1"}, f)
     return sess
 
 
@@ -1530,6 +1532,15 @@ def cmd_log(a):
             sys.exit("--superseded-by needs <run_id>/<id> (e.g. 20260101-063222/S01)")
         label = "SUPERSEDED"
         a.summary = f"superseded by {a.superseded_by}: {a.summary}"
+    elif a.remote:
+        # the file lives on another machine: nothing to check or hash here, so the log line names the host
+        if a.removed or a.backup:
+            sys.exit("--remote does not go with --removed or --backup (put the remote backup path in --summary)")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._@-]*", a.remote):
+            sys.exit("--remote needs a host name or ssh alias, e.g. --remote web1")
+        if os.path.exists(os.path.expanduser(a.target)):
+            sys.exit(f"{a.target} exists on this machine. Log it without --remote")
+        a.summary = f"[on {a.remote}] {a.summary}"
     elif not os.path.exists(os.path.expanduser(a.target)) and not a.removed:
         sys.exit(f"target {a.target} does not exist on disk. Check before logging (or use --removed)")
     digest = None
@@ -1555,6 +1566,7 @@ def cmd_log(a):
     with open(os.path.join(rd, "applied.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"id": key, "bucket": it.get("bucket"), "target": a.target, "summary": a.summary,
                             "backup": a.backup, "sha256_after": digest, "ts": iso(now_utc()),
+                            **({"remote": a.remote} if a.remote else {}),
                             **({"superseded_by": a.superseded_by} if a.superseded_by else {})},
                            ensure_ascii=False) + "\n")
     print(line.strip())
@@ -1599,6 +1611,11 @@ def cmd_finish(a):
     missing_appr = [x for x in approved if f"{x['run_id']}/{x['id']}" not in done_ids]
     missing = [f"{x['run_id']}/{x['id']}" for x in missing_appr]
     missing += [f"{a.run_id}/{x['id']}" for x in plan if x["bucket"] == "auto" and f"{a.run_id}/{x['id']}" not in done_ids]
+    if missing and not a.allow_missing and unattended_run(a.run_id):
+        a.allow_missing = True
+        a.note = a.note or "unattended run: closed without waiting for an answer"
+        print("unattended run, closing with these items not logged as applied: " + ", ".join(missing)
+              + "\nApproved [x] items stay valid and come back in the next run.")
     if missing and not a.allow_missing:
         sys.exit("not in the change log: " + ", ".join(missing) +
                  "\nLog them with `log`, or close with --allow-missing --note 'why'.")
@@ -1700,6 +1717,39 @@ def cmd_abort(a):
     print(f"run {a.run_id} aborted; lock released; window and reviews unchanged")
 
 
+def unattended_run(run_id):
+    lk = jload(LOCK, {})
+    return lk.get("run_id") == run_id and lk.get("unattended") is True
+
+
+def cmd_settle(a):
+    """Safety net for a scheduler, called after the Claude process ended: if an unattended run still holds the
+    lock, close it (rendered: `finish`, the review is kept) or abort it (not rendered: nothing to keep).
+    A run opened by a person is never touched."""
+    if not os.path.exists(LOCK):
+        print("settle: nothing to do")
+        return
+    lk = jload(LOCK, {})
+    run_id = lk.get("run_id")
+    if not run_id or lk.get("unattended") is not True:
+        print("settle: the active run was not started by a scheduler; left as it is")
+        return
+    how = "aborted"
+    if os.path.exists(os.path.join(run_dir(run_id), "render.json")):
+        try:
+            cmd_finish(argparse.Namespace(run_id=run_id, allow_missing=False, no_review=a.no_review,
+                                          note="closed by settle: the scheduled run ended without closing"))
+            how = "closed, its review is ready"
+        except (Exception, SystemExit) as e:
+            print(f"settle: finish failed ({e})")
+    if jload(LOCK, {}).get("run_id") == run_id:
+        do_abort(run_id, "settle: the scheduled run ended without closing")
+        how = "aborted, the next run reads the same period again"
+    msg = f"improve-system: the scheduled run {run_id} ended without closing. Lock released ({how})."
+    print(msg)
+    cmd_notify(argparse.Namespace(text=msg))
+
+
 def cmd_notify(a):
     """One line through notify_command. Not configured = print and exit 0 (never blocks a run)."""
     cmd = C.opt("notify_command")
@@ -1772,6 +1822,8 @@ def main():
     lg.add_argument("--backup")
     lg.add_argument("--removed", action="store_true", help="the target was deleted/moved on purpose")
     lg.add_argument("--superseded-by", help="<run_id>/<id> of the new item that replaces this [x] (closes the old one)")
+    lg.add_argument("--remote", metavar="HOST",
+                    help="the target is a file on another machine (check it there first); skips the local file check")
     f = sp.add_parser("finish")
     f.add_argument("run_id")
     f.add_argument("--note")
@@ -1794,13 +1846,15 @@ def main():
     wl = sp.add_parser("wait-lock", help="wait until start may run (wait_for_lock gone, pre_run_command not busy)")
     wl.add_argument("--max-minutes", type=float, help="give up after this long (default: option lock_wait_minutes)")
     wl.add_argument("--every", type=float, default=60, help="seconds between checks (default 60)")
+    st = sp.add_parser("settle", help="for schedulers, after Claude exits: release the lock an unattended run left")
+    st.add_argument("--no-review", action="store_true", help="don't launch human-review")
     nt = sp.add_parser("notify", help="send one line through notify_command (no-op if not configured)")
     nt.add_argument("text")
     sp.add_parser("status")
     a = p.parse_args()
     {"start": cmd_start, "render": cmd_render, "log": cmd_log, "finish": cmd_finish, "status": cmd_status,
      "abort": cmd_abort, "backup": cmd_backup, "intent": cmd_intent, "apply-patch": cmd_apply_patch,
-     "notify": cmd_notify, "wait-lock": cmd_wait_lock}[a.cmd](a)
+     "notify": cmd_notify, "wait-lock": cmd_wait_lock, "settle": cmd_settle}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -524,7 +524,7 @@ def check_bash(cmd, cwd, allow):
             script = resolve(toks[0], cwd)
         if script and os.path.isfile(script) and C.path_key(script) in {C.path_key(x) for x in AUDITED}:
             sub_cmd = s_args[0] if s_args else ""
-            if C.path_key(script) == C.path_key(SCRIPT) and (sub_cmd == "abort" or (sub_cmd == "start" and "--force" in s_args)):
+            if C.path_key(script) == C.path_key(SCRIPT) and (sub_cmd in ("abort", "settle") or (sub_cmd == "start" and "--force" in s_args)):
                 r = abort_check(s_args)
                 if r:
                     return r
