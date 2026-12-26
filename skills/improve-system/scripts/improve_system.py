@@ -1516,7 +1516,7 @@ def cmd_apply_patch(a):
     if open(target, encoding="utf-8", newline="").read() != new_text:
         sys.exit(f"{short(target)} does not match the patch. Restore it from {bak}")
     cmd_log(argparse.Namespace(run_id=a.run_id, id=key, target=target, backup=bak, removed=False,
-                               superseded_by=None, summary=f"exact patch ({len(patch['old'])}->{len(patch['new'])} chars)"))
+                               superseded_by=None, remote=None, summary=f"exact patch ({len(patch['old'])}->{len(patch['new'])} chars)"))
 
 
 def cmd_log(a):
