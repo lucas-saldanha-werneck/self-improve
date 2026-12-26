@@ -1516,10 +1516,11 @@ def cmd_apply_patch(a):
     if open(target, encoding="utf-8", newline="").read() != new_text:
         sys.exit(f"{short(target)} does not match the patch. Restore it from {bak}")
     cmd_log(argparse.Namespace(run_id=a.run_id, id=key, target=target, backup=bak, removed=False,
-                               superseded_by=None, remote=None, summary=f"exact patch ({len(patch['old'])}->{len(patch['new'])} chars)"))
+                               superseded_by=None, summary=f"exact patch ({len(patch['old'])}->{len(patch['new'])} chars)"))
 
 
 def cmd_log(a):
+    remote = getattr(a, "remote", None)  # internal callers may not set it
     key, it, ok_paths = item_for(a.run_id, a.id)
     rd = run_dir(a.run_id)
     if rp(a.target) not in ok_paths:
@@ -1532,15 +1533,15 @@ def cmd_log(a):
             sys.exit("--superseded-by needs <run_id>/<id> (e.g. 20260101-063222/S01)")
         label = "SUPERSEDED"
         a.summary = f"superseded by {a.superseded_by}: {a.summary}"
-    elif a.remote:
+    elif remote:
         # the file lives on another machine: nothing to check or hash here, so the log line names the host
         if a.removed or a.backup:
             sys.exit("--remote does not go with --removed or --backup (put the remote backup path in --summary)")
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._@-]*", a.remote):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._@-]*", remote):
             sys.exit("--remote needs a host name or ssh alias, e.g. --remote web1")
         if os.path.exists(os.path.expanduser(a.target)):
             sys.exit(f"{a.target} exists on this machine. Log it without --remote")
-        a.summary = f"[on {a.remote}] {a.summary}"
+        a.summary = f"[on {remote}] {a.summary}"
     elif not os.path.exists(os.path.expanduser(a.target)) and not a.removed:
         sys.exit(f"target {a.target} does not exist on disk. Check before logging (or use --removed)")
     digest = None
@@ -1566,7 +1567,7 @@ def cmd_log(a):
     with open(os.path.join(rd, "applied.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"id": key, "bucket": it.get("bucket"), "target": a.target, "summary": a.summary,
                             "backup": a.backup, "sha256_after": digest, "ts": iso(now_utc()),
-                            **({"remote": a.remote} if a.remote else {}),
+                            **({"remote": remote} if remote else {}),
                             **({"superseded_by": a.superseded_by} if a.superseded_by else {})},
                            ensure_ascii=False) + "\n")
     print(line.strip())
