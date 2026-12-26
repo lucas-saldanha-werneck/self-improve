@@ -175,7 +175,7 @@ None of these are needed. Each one adds something, and the plugin falls back whe
 
   Without it, the plugin prints the command to run, and execute-reviewed runs in the current session when you ask ("apply what I approved"). Before opening a session, the plugin checks `claude agents --json` and skips the launch if a session with the same prefix is already open.
 - **Notifications** (`notify_command`): any program that sends you a message, called with one line of text. Without it, nothing is sent. If your session has a `PushNotification` tool, the skills may use it too.
-- **Scheduling.** The plugin has no scheduler. To run it weekly, start `claude "/self-improve:improve-system"` from cron, launchd or similar.
+- **Scheduling.** The plugin has no scheduler. To run it weekly, start `claude "/self-improve:improve-system"` from cron, launchd or similar. Set `SELF_IMPROVE_UNATTENDED=1` for that process, so the run closes by itself instead of waiting for an answer, and run `improve_system.py settle` after Claude exits: if the run died or stayed open, it releases the lock, keeps a finished review and sends one line through `notify_command`. `settle` never touches a run you opened yourself.
 
 ## How it works
 
