@@ -37,6 +37,23 @@ def test_apply_patch_target_changed_refuses(env):
     assert not (env["state"] / "runs" / rid / "applied.jsonl").exists()
 
 
+def test_target_changed_item_closes_with_superseded_by(env):
+    """Exit 4: finish refuses until the old [x] is closed by the new item that replaces it."""
+    set_patch(env, "S01", {"old": "NOT THERE", "new": "x"})
+    rid = start(env)
+    assert run(env, "apply-patch", rid, "--id", "R0/S01", ok=False).returncode == 4
+    new = {"bucket": "signoff", "kind": "skill-edit", "title": "change a, again", "target": str(env["target"]),
+           "change": "replace before with after", "evidence": "target changed", "why": "old text gone", "risk": "low"}
+    (env["state"] / "runs" / rid / "plan.json").write_text(json.dumps([new]), encoding="utf-8")
+    run(env, "render", rid)
+    r = run(env, "finish", rid, "--no-review", ok=False)
+    assert r.returncode != 0 and "R0/S01" in r.stdout + r.stderr
+    run(env, "log", rid, "--id", "R0/S01", "--target", str(env["target"]), "--summary", "target changed",
+        "--superseded-by", f"{rid}/S01")
+    run(env, "finish", rid, "--no-review")
+    assert env["target"].read_text(encoding="utf-8") == "before\n"
+
+
 def test_apply_patch_ambiguous_refuses(env):
     env["target"].write_text("before before\n", encoding="utf-8")
     set_patch(env, "S01", {"old": "before", "new": "after"})
