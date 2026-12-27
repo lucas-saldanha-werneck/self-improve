@@ -2,6 +2,10 @@
 
 All notable changes to this plugin. Versions follow `.claude-plugin/plugin.json`.
 
+## 0.6.1 (2026-12-27)
+
+improve-system SKILL.md: when an approved item no longer fits its target (`apply-patch` exit 4), the skill now says how to close it: a new SIGN-OFF item plus `log --superseded-by`. Before, it said so only for exit 5, and `finish` refused to close the run. Step 2 is now a list, and three repeated lines are gone. No script changed.
+
 ## 0.6.0 (2026-12-26)
 
 Scheduled runs no longer leave the lock behind.

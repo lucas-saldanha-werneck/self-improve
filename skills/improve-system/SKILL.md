@@ -1,7 +1,7 @@
 ---
 name: improve-system
 description: 'Use when the user says "/improve-system", "improve system", "improve the system", "self improve", "where did I correct you?", "what did I repeat?", "apply what I marked", "lint the wiki", or asks to turn repeated corrections, repeated tasks, skill friction, wiki contradictions, broken links, stale pages or bloat into a change to a skill, CLAUDE.md, memory, hook or wiki. In one run: applies what the user approved in the previous review, reads what changed since the last run, and sorts each improvement into AUTO / SIGN-OFF / CONTEXT.'
-version: "0.6.0"
+version: "0.6.1"
 metadata:
   author: Lucas Saldanha Werneck <lucas@2olhares.com>
   tags: [self-improve, review, memory]
@@ -38,7 +38,11 @@ PreToolUse hook (`scripts/guard.py`) enforces this while a run is active, **in e
    - **`start` exited with code 3** = another job is writing (the `wait_for_lock` file exists, or the user's `pre_run_command` answered "busy"). Don't run alongside it. Run `IS wait-lock` in the background (Bash with `run_in_background: true`); exit 0 = free → run `start` again; exit 3 = still busy after `lock_wait_minutes` (default 3 h) → stop and tell the user.
    - **`user_notes` in the output** (not null) = the user's own instructions and language (options `language`, `analyst_notes`). Read that file now, give its path to every analyst in step 3, and follow it in steps 5-7 and in the chat output. It never overrides the hard rule or the buckets' limits.
    - **`pre_run` in the output** (not null) = the user's `pre_run_command` failed; say so in the chat output. Its normal output is at the end of `changes.md`.
-2. **Apply what the user marked.** Item with `possibly_applied: true` (an earlier session edited and died before `log`): don't reapply. Check the target; already there → `log` with "already applied (resume)"; not there → new SIGN-OFF item. Item with `patch`: only `IS apply-patch <run_id> --id <origin_run>/<id>` (exit 4 = target changed → new SIGN-OFF item; exit 5 = the user wrote a note → new SIGN-OFF item whose patch follows the note, and close the old one with `log --superseded-by`); never by hand. Other items in `approved.json`: open the target and check the text still matches; follow `notes` if any; `IS intent <run_id> --id <origin_run>/<id> --target <path>` BEFORE editing; backup with `IS backup <run_id> <file>` (`cp` into a protected zone is blocked) → edit → check (step 8) → `IS log <run_id> --id <origin_run>/<id> --target <path> --summary "..." --backup <bak>`. If the change no longer fits, **don't apply**: it becomes a new SIGN-OFF item with the reason.
+2. **Apply what the user marked** (`approved.json`), one item at a time:
+   - `possibly_applied: true` (an earlier session edited and died before `log`): don't reapply. Check the target; already there → `log` with "already applied (resume)"; not there → replace it (below).
+   - Has a `patch`: only `IS apply-patch <run_id> --id <origin_run>/<id>`, never by hand. Exit 4 (target changed) or exit 5 (the user wrote a note; the new patch follows it) → replace it.
+   - No `patch`: open the target, check the text still matches, follow `notes`. Then `IS intent <run_id> --id <origin_run>/<id> --target <path>` BEFORE editing → `IS backup <run_id> <file>` (`cp` into a protected zone is blocked) → edit → check (step 8) → `IS log <run_id> --id <origin_run>/<id> --target <path> --summary "..." --backup <bak>`. The change no longer fits → replace it.
+   - **Replace** = don't apply; put a new SIGN-OFF item with the reason in the plan (step 7) and, after `render`, close the old one: `IS log <run_id> --id <origin_run>/<id> --target <path> --summary "<reason>" --superseded-by <run_id>/<new id>`. Without it `finish` refuses to close.
 3. **Analysts, all in the same turn** (subagents via the Agent tool):
    - 1 per `chunk-NN.md` (sessions) → `references/analyst-prompt.md`.
    - 1 per `wiki-NN.md` (only when a wiki is configured) → `references/wiki-analyst-prompt.md`. Normally only changed pages + link neighbors; the whole wiki every 14 days, or with `start --full-wiki`.
@@ -84,9 +88,6 @@ PreToolUse hook (`scripts/guard.py`) enforces this while a run is active, **in e
 
 ## Common mistakes
 
-- Applying a SIGN-OFF item "because it's small". Size does not change the bucket.
 - Counting "asked for the next task" as a correction. It counts only when the user fixed Claude.
 - Proposing a rule that already exists without reading the target.
-- Closing the run before applying and logging (moves the window, loses the period).
-- Editing a plugin skill or a linked skill (the next update wipes the edit).
 - Treating `[ ]` as rejection. `[ ]` = not decided yet; it comes back. A line with an id but an unreadable checkbox becomes pending and shows in `review-warnings.json`: tell the user.
