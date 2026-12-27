@@ -52,6 +52,11 @@ def test_target_changed_item_closes_with_superseded_by(env):
         "--superseded-by", f"{rid}/S01")
     run(env, "finish", rid, "--no-review")
     assert env["target"].read_text(encoding="utf-8") == "before\n"
+    # the old [x] does not come back in the next run
+    rid2 = start(env)
+    assert rid2 != rid
+    approved = json.loads((env["state"] / "runs" / rid2 / "approved.json").read_text(encoding="utf-8"))
+    assert "S01" not in [x["id"] for x in approved if x["run_id"] == "R0"]
 
 
 def test_apply_patch_ambiguous_refuses(env):
